@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1083846789358",
+    "project_id": "ecanteen-362458302091-rizky",
+    "storage_bucket": "ecanteen-362458302091-rizky.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1083846789358:android:8b2123095bab1f71ac0bff",
+        "android_client_info": {
+          "package_name": "com.example.e_kantin_poliwangi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGwRJHz1ZMiv3cvmjyq6_lyJZ0xP1XtXU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
