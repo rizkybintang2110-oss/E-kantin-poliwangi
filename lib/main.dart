@@ -32,7 +32,6 @@ class MenuPage extends StatefulWidget {
 }
 
 class _MenuPageState extends State<MenuPage> {
-  // Referensi ke koleksi Firebase
   final CollectionReference _menuRef = FirebaseFirestore.instance.collection(
     'menus',
   );
@@ -41,7 +40,10 @@ class _MenuPageState extends State<MenuPage> {
     'orders',
   );
 
-  // Helper  Mengubah angka menjadi format Rupiah
+  // STATE FILTER (PAKAI HURUF KECIL)
+  String selectedCategory = 'makanan';
+
+  // FORMAT RUPIAH
   String formatRupiah(int price) {
     return NumberFormat.currency(
       locale: 'id_ID',
@@ -50,8 +52,7 @@ class _MenuPageState extends State<MenuPage> {
     ).format(price);
   }
 
-  //FUNGSI CREATE (PEMESANAN)
-
+  // FUNGSI PESAN
   void _showOrderDialog(String menuName, int price) {
     final TextEditingController nameController = TextEditingController();
 
@@ -96,60 +97,100 @@ class _MenuPageState extends State<MenuPage> {
     );
   }
 
+  // QUERY FIREBASE SESUAI FILTER
+  Stream<QuerySnapshot> getMenuByCategory() {
+    return _menuRef.where('category', isEqualTo: selectedCategory).snapshots();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("E-Canteen Poliwangi")),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: _menuRef.snapshots(),
-        builder: (context, snapshot) {
-          // 1. Error
-          if (snapshot.hasError) {
-            return const Center(child: Text("Terjadi kesalahan koneksi."));
-          }
-
-          // 2. Loading
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          // 3. Data kosong
-          if (snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text("Menu belum tersedia."));
-          }
-
-          // 4. Menampilkan data
-          return ListView.builder(
-            itemCount: snapshot.data!.docs.length,
-            itemBuilder: (context, index) {
-              var doc = snapshot.data!.docs[index];
-              Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
-
-              return Card(
-                margin: const EdgeInsets.all(8),
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.orange.shade100,
-                    child: Text(data['name'][0]),
-                  ),
-                  title: Text(
-                    data['name'],
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  subtitle: Text(formatRupiah(data['price'] ?? 0)),
-                  trailing: ElevatedButton(
-                    onPressed: data['isAvailable'] == true
-                        ? () => _showOrderDialog(data['name'], data['price'])
-                        : null,
-                    child: Text(
-                      data['isAvailable'] == true ? "Pesan" : "Habis",
-                    ),
-                  ),
+      body: Column(
+        children: [
+          // TOMBOL FILTER KATEGORI
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      selectedCategory = 'makanan';
+                    });
+                  },
+                  child: const Text("Makanan"),
                 ),
-              );
-            },
-          );
-        },
+                const SizedBox(width: 10),
+                ElevatedButton(
+                  onPressed: () {
+                    setState(() {
+                      selectedCategory = 'minuman';
+                    });
+                  },
+                  child: const Text("Minuman"),
+                ),
+              ],
+            ),
+          ),
+          // LIST MENU DENGAN FILTER
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
+              stream: getMenuByCategory(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Center(
+                    child: Text("Terjadi kesalahan koneksi."),
+                  );
+                }
+
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (snapshot.data!.docs.isEmpty) {
+                  return const Center(child: Text("Menu kategori ini kosong."));
+                }
+
+                return ListView.builder(
+                  itemCount: snapshot.data!.docs.length,
+                  itemBuilder: (context, index) {
+                    var doc = snapshot.data!.docs[index];
+                    Map<String, dynamic> data =
+                        doc.data() as Map<String, dynamic>;
+
+                    return Card(
+                      margin: const EdgeInsets.all(8),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: Colors.orange.shade100,
+                          child: Text(data['name'][0]),
+                        ),
+                        title: Text(
+                          data['name'],
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        subtitle: Text(formatRupiah(data['price'] ?? 0)),
+                        trailing: ElevatedButton(
+                          onPressed: data['isAvailable'] == true
+                              ? () => _showOrderDialog(
+                                  data['name'],
+                                  data['price'],
+                                )
+                              : null,
+                          child: Text(
+                            data['isAvailable'] == true ? "Pesan" : "Habis",
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
